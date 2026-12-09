@@ -4,17 +4,30 @@ Document vivant : fonctionnalités et leurs fichiers, décisions, pièges, journ
 
 ## Étapes
 
-| #   | Étape                                                                                        | Qui                  | Statut  |
-| --- | -------------------------------------------------------------------------------------------- | -------------------- | ------- |
-| 0   | Initialisation (squelettes, docs)                                                            | chef                 | faite   |
-| 1   | Base de données                                                                              | chef (méthode bdd)   | à faire |
-| 2   | Design d'Esquisse (maquettes HTML)                                                           | agent `design`       | à faire |
-| 3   | Back + MCP                                                                                   | agent `back`         | à faire |
-| 4   | Front                                                                                        | agent `front`        | à faire |
-| 5   | Import test d'écrans Mijote et Platine                                                       | Claude via le MCP    | à faire |
-| 6   | Audit                                                                                        | chef (méthode audit) | à faire |
-| 7   | Livraison (README, récapitulatif)                                                            | chef                 | à faire |
-| —   | Après la phase 1 : adapter les agents `design` et `front` d'ia-kit à Esquisse, puis déployer | —                    | à faire |
+| #   | Étape                                                                                        | Qui                  | Statut   |
+| --- | -------------------------------------------------------------------------------------------- | -------------------- | -------- |
+| 0   | Initialisation (squelettes, docs)                                                            | chef                 | faite    |
+| 1   | Base de données                                                                              | chef (méthode bdd)   | en cours |
+| 2   | Design d'Esquisse (maquettes HTML)                                                           | agent `design`       | à faire  |
+| 3   | Back + MCP                                                                                   | agent `back`         | à faire  |
+| 4   | Front                                                                                        | agent `front`        | à faire  |
+| 5   | Import test d'écrans Mijote et Platine                                                       | Claude via le MCP    | à faire  |
+| 6   | Audit                                                                                        | chef (méthode audit) | à faire  |
+| 7   | Livraison (README, récapitulatif)                                                            | chef                 | à faire  |
+| —   | Après la phase 1 : adapter les agents `design` et `front` d'ia-kit à Esquisse, puis déployer | —                    | à faire  |
+
+## Étape en cours : base de données (phase 1 de la méthode bdd, dialogue)
+
+Proposition v1 du schéma : `server/src/database/schema-proposition.dbml` (pas encore validée ; une fois validée, elle devient `server/src/database/schema.dbml`). exiDraw est plein (3 documents sur 3 en gratuit) : schéma montré en texte.
+
+Questions posées à l'utilisatrice le 2026-12-09, en attente de réponse (avis du chef entre parenthèses) :
+
+1. Corbeille pour dossiers, projets et écrans, vidée après 30 jours ? (oui : Claude peut supprimer via le MCP)
+2. Projet autorisé à la racine, sans dossier ? (oui)
+3. Propriétaire de ce qu'une invitée crée dans un dossier partagé ? (la propriétaire du dossier ; à la racine, la personne qui crée)
+4. Suppression d'un compte qui possède des dossiers : bloquer tant qu'ils ne sont pas donnés à quelqu'un, ou tout supprimer ? (bloquer)
+
+Écart signalé avec Platine : pas de rôle super admin, seulement `admin` et `user` (demande de l'utilisatrice).
 
 ## Fonctionnalités
 
@@ -67,3 +80,6 @@ Statut : à faire. Outils de Claude : ranger, écrire un écran, fiche de style,
 
 - 2026-12-08 : idée de départ (conversation Mijote).
 - 2026-12-09 : cadrage avec `/chef`, `CAHIER-DES-CHARGES.md` rédigé, plan validé, squelettes serveur et client posés (lint, tests, build et santé de l'API vérifiés).
+- 2026-12-09 : schéma v1 proposé, 4 questions en attente.
+
+<!-- ia-kit:synchro arbre=7ee9d7149f116e0d8d91d6596837cf7c3a7ca997 projet=6bae6b5278d189ec494f064dde18b199d60b4a2f : point de synchro des hooks ia-kit, ne pas modifier -->

@@ -1,0 +1,198 @@
+// Esquisse — schéma de la base, v1 (proposition du 2026-12-09)
+Project esquisse { database_type: 'PostgreSQL' }
+
+// ---------- Comptes (logique de Platine) ----------
+Table users [headercolor: #2471A3, note: 'Un compte. admin = gère comptes, invitations, réglages, voit tout.'] {
+  id int [pk, increment]
+  first_name varchar(100) [not null]
+  last_name varchar(100) [not null]
+  email varchar(255) [not null, note: 'stocké en minuscules ; unique sur LOWER(email)']
+  password_hash varchar(255) [not null, note: 'jamais renvoyé par l API']
+  role varchar(20) [not null, default: 'user', note: 'user | admin']
+  session_version int [not null, default: 0, note: 'augmentée à la déconnexion : invalide les cookies émis avant']
+  last_seen_at timestamptz [note: 'dernière visite, visible des admins']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table invitations [headercolor: #2471A3, note: 'Invitation par e-mail (24 h), lien à usage unique.'] {
+  id int [pk, increment]
+  email varchar(255) [not null, note: 'index sur LOWER(email)']
+  token_hash varchar(255) [not null, unique, note: 'empreinte du jeton, jamais le jeton']
+  invited_by_id int
+  sent_at timestamptz [not null]
+  expires_at timestamptz [not null]
+  used_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table password_resets [headercolor: #2471A3, note: 'Lien de réinitialisation du mot de passe.'] {
+  id int [pk, increment]
+  user_id int [not null]
+  token_hash varchar(255) [not null, unique]
+  expires_at timestamptz [not null]
+  used_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table app_settings [headercolor: #2471A3, note: 'Réglages, une seule ligne (absente = valeurs par défaut).'] {
+  id int [pk, increment]
+  registration_open boolean [not null, default: false]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table api_keys [headercolor: #2471A3, note: 'Clés MCP : Claude agit au nom de user_id. La clé n est montrée qu une fois.'] {
+  id int [pk, increment]
+  user_id int [not null]
+  name varchar(100) [not null, note: 'ex. « Claude du Mac »']
+  key_hash varchar(64) [not null, unique, note: 'empreinte de la clé, jamais la clé']
+  key_prefix varchar(12) [not null, note: 'début de la clé, pour la reconnaître : esq_ab12…']
+  last_used_at timestamptz
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+// ---------- Rangement ----------
+Table folders [headercolor: #1E8449, note: 'Dossiers imbriqués. parent_id vide = à la racine.'] {
+  id int [pk, increment]
+  parent_id int
+  owner_id int [not null]
+  name varchar(150) [not null]
+  deleted_at timestamptz [note: 'corbeille (à valider)']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table projects [headercolor: #1E8449, note: 'Un projet (Mijote, Platine…). folder_id vide = à la racine.'] {
+  id int [pk, increment]
+  folder_id int
+  owner_id int [not null]
+  name varchar(150) [not null]
+  style_css text [note: 'fiche de style : couleurs et polices communes (variables CSS)']
+  deleted_at timestamptz [note: 'corbeille (à valider)']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table screens [headercolor: #1E8449, note: 'Un écran du projet (« Planning »). Regroupe ses variantes.'] {
+  id int [pk, increment]
+  project_id int [not null]
+  name varchar(150) [not null]
+  position int [not null, default: 0, note: 'ordre dans le projet']
+  deleted_at timestamptz [note: 'corbeille (à valider)']
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table variants [headercolor: #1E8449, note: 'Une version d un écran : la page HTML affichée en téléphone et PC. Un écran simple = une seule variante.'] {
+  id int [pk, increment]
+  screen_id int [not null]
+  name varchar(150) [not null, note: 'ex. « Assiette de nuit »']
+  html text [not null]
+  position int [not null, default: 0]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table assets [headercolor: #1E8449, note: 'Bibliothèque d images du projet. Le fichier est sur le disque, ici sa fiche.'] {
+  id int [pk, increment]
+  project_id int [not null]
+  filename varchar(255) [not null, note: 'unique dans le projet : c est le nom utilisé dans le HTML']
+  mime_type varchar(100) [not null]
+  size_bytes int [not null]
+  storage_path varchar(500) [not null]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes { (project_id, filename) [unique] }
+}
+
+// ---------- Partage ----------
+Table shares [headercolor: #CA6F1E, note: 'Un droit donné à une personne sur UN dossier (hérité par son contenu) OU UN projet. CHECK : exactement un des deux. Le droit le plus fort l emporte.'] {
+  id int [pk, increment]
+  user_id int [not null]
+  folder_id int
+  project_id int
+  access varchar(20) [not null, note: 'edit | comment']
+  created_by_id int
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+
+  indexes {
+    (user_id, folder_id) [unique]
+    (user_id, project_id) [unique]
+  }
+}
+
+// ---------- Épingles ----------
+Table pins [headercolor: #7D3C98, note: 'Épingle posée sur une variante, à un endroit précis, en vue téléphone ou PC.'] {
+  id int [pk, increment]
+  variant_id int [not null]
+  author_id int
+  device varchar(10) [not null, note: 'phone | desktop : la page n a pas la même mise en page']
+  x int [not null, note: 'position en pixels dans la page, à cette largeur']
+  y int [not null]
+  selector varchar(500) [note: 'élément cliqué (sélecteur CSS), pour que Claude sache de quoi on parle']
+  body text [not null]
+  via_mcp boolean [not null, default: false, note: 'écrite par Claude']
+  resolved_at timestamptz
+  resolved_by_id int
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+Table pin_replies [headercolor: #7D3C98, note: 'Réponses sous une épingle.'] {
+  id int [pk, increment]
+  pin_id int [not null]
+  author_id int
+  body text [not null]
+  via_mcp boolean [not null, default: false]
+  created_at timestamptz [not null]
+  updated_at timestamptz [not null]
+}
+
+// ---------- Liens et comportement à la suppression ----------
+Ref: invitations.invited_by_id > users.id [delete: set null]
+Ref: password_resets.user_id > users.id [delete: cascade]
+Ref: api_keys.user_id > users.id [delete: cascade]
+Ref: folders.parent_id > folders.id [delete: cascade]
+Ref: folders.owner_id > users.id [delete: restrict]
+Ref: projects.folder_id > folders.id [delete: cascade]
+Ref: projects.owner_id > users.id [delete: restrict]
+Ref: screens.project_id > projects.id [delete: cascade]
+Ref: variants.screen_id > screens.id [delete: cascade]
+Ref: assets.project_id > projects.id [delete: cascade]
+Ref: shares.user_id > users.id [delete: cascade]
+Ref: shares.folder_id > folders.id [delete: cascade]
+Ref: shares.project_id > projects.id [delete: cascade]
+Ref: shares.created_by_id > users.id [delete: set null]
+Ref: pins.variant_id > variants.id [delete: cascade]
+Ref: pins.author_id > users.id [delete: set null]
+Ref: pins.resolved_by_id > users.id [delete: set null]
+Ref: pin_replies.pin_id > pins.id [delete: cascade]
+Ref: pin_replies.author_id > users.id [delete: set null]
+
+TableGroup comptes {
+  users
+  invitations
+  password_resets
+  app_settings
+  api_keys
+}
+TableGroup rangement {
+  folders
+  projects
+  screens
+  variants
+  assets
+}
+TableGroup partage {
+  shares
+}
+TableGroup epingles {
+  pins
+  pin_replies
+}
